@@ -1,0 +1,11 @@
+{
+  "routes": [
+    {
+      "type": "single",
+      "id": "example-user",
+      "users": ["example-user"],
+      "jobs": {"demo": "example-automation-id"},
+      "allowRun": false
+    }
+  ]
+}

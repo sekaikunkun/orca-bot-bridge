@@ -1,0 +1,11 @@
+{
+  "name": "orca-bot-bridge",
+  "version": "0.1.0",
+  "description": "Community WeCom bridge for Orca chat agents and automations",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "files": ["src", "config.example.json", "SECURITY.md"],
+  "scripts": {"start":"node src/main.mjs","demo":"node src/demo.mjs","test":"node --test"},
+  "dependencies": {"@wecom/aibot-node-sdk":"1.0.7"}
+}
