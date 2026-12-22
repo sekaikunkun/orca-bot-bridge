@@ -1,8 +1,8 @@
 {
   "manifestVersion": 2,
   "id": "wecom-agent-bridge",
-  "name": "Orca Bot Bridge",
-  "version": "0.2.0",
+  "name": "WeCom Bot Bridge for Orca",
+  "version": "0.2.1",
   "description": "企业微信私聊与群聊桥接。绑定专用 Agent，查询或按授权运行自动化任务。Community WeCom bridge for Orca.",
   "author": {
     "name": "sekaikunkun"

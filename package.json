@@ -1,6 +1,6 @@
 {
   "name": "orca-bot-bridge",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Community WeCom bridge for Orca chat agents and automations",
   "license": "Apache-2.0",
   "type": "module",

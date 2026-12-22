@@ -1,4 +1,4 @@
-# Orca Bot Bridge
+# WeCom Bot Bridge for Orca
 
 通过企业微信私聊或群聊查询 Orca 自动化任务，按需启动任务，或与指定的 Orca 聊天 Agent 对话。社区独立项目，使用企业微信 SDK 长连接和本机 Orca CLI。
 
@@ -14,10 +14,10 @@
 
 需要 Orca 桌面版 1.4.306 或更新版本、本机 Orca CLI 和支持加密存储的系统密钥环。插件内置企微 SDK，无需运行 npm。社区插件标识为 `sekaikunkun.wecom-agent-bridge`。
 
-在 Orca 的插件设置中搜索 **Orca Bot Bridge**。目录同步期间也可以从 GitHub 安装指定版本，在 Orca 终端中运行以下命令（Linux 外部终端使用 Orca 桌面版提供的 `orca-ide`）。
+在 Orca 的插件设置中搜索 **WeCom Bot Bridge for Orca**。目录同步期间也可以从 GitHub 安装指定版本，在 Orca 终端中运行以下命令（Linux 外部终端使用 Orca 桌面版提供的 `orca-ide`）。
 
 ```sh
-orca plugin install sekaikunkun/orca-bot-bridge@v0.2.0 --json
+orca plugin install sekaikunkun/orca-bot-bridge@v0.2.1 --json
 ```
 
 核对发布者、仓库、版本和权限，按 Orca 显示的审批步骤完成安装。此插件使用 **trusted-worker**，以你的本机账号权限运行 Node.js 代码，调用本机 CLI 并连接企业微信。使用前请阅读 [安全说明](SECURITY.md)。
