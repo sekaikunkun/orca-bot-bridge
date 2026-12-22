@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bot Bridge</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--line:var(--orca-border,#d9e2e4);--quiet:var(--orca-muted-foreground,#597074);--ink:var(--orca-foreground,#193637);--sea:#087565}
+.dark{color-scheme:dark;--sea:#4ed5b6}
+body{margin:0 auto;padding:16px;max-width:540px;color:var(--ink);background:var(--orca-background,#f7fafa);font:13px/1.5 var(--orca-font-sans,system-ui)}
+header,.row,article>div,li{display:flex;align-items:center;gap:8px;justify-content:space-between}
+h1,h2,p{margin:0}h1{font-size:16px;letter-spacing:-.3px}h2{font-size:13px}header{padding-bottom:14px}
+svg{display:block;flex:none}section{border-top:1px solid var(--line);padding:15px 0}
+label{display:block;margin-top:10px;font-size:12px}
+button,select,input{font:inherit;color:inherit;background:var(--orca-card,white);border:1px solid var(--line);border-radius:7px;padding:8px;min-width:0}
+input:not([type=checkbox]),select{display:block;width:100%;margin:4px 0}
+input[type=checkbox]{accent-color:#087565;vertical-align:middle;margin:0 5px 1px 0}
+button{cursor:pointer;white-space:nowrap}button:hover{filter:brightness(.93)}button:disabled{opacity:.55;cursor:wait}
+.link{border:0;color:var(--sea);background:none;padding:4px 0;font-size:12px}
+#connect{background:#087565;border-color:transparent;color:white;flex:1;font-weight:600}
+#state{font-size:11px;color:var(--quiet);white-space:nowrap}
+#state:before{content:'';display:inline-block;background:currentColor;border-radius:50%;width:7px;height:7px;margin-right:5px}
+#state.online{color:var(--sea)}
+small,p,li{font-size:12px;color:var(--quiet)}p{margin-top:6px}
+article{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--orca-card,white)}
+article>div>select{width:auto}article .job select{flex:1;min-width:0}article .job input{width:31%}
+[hidden]{display:none!important}
+#notice,.warn,#erase{color:var(--orca-destructive,#b34426)}
+ol{list-style:none;padding:0;margin:8px 0}li{padding:4px 0}time{font:11px monospace}
+details{margin-top:12px}summary{cursor:pointer}
+</style></head>
+<body>
+<header><div class="row"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#087565"/><path d="M6 21V11m20 0v10M6 18Q16 3 26 18" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="21" r="3" fill="#9cf6d6"/></svg><h1>Bot Bridge</h1></div><span id="state" role="status">读取中</span></header>
+<form id="form" autocomplete="off">
+<section><h2>企业微信 · 智能机器人</h2>
+<label>Bot ID<input id="bot" required placeholder="长连接模式的机器人 ID"></label>
+<label>Secret<input id="secret" type="password" autocomplete="new-password" placeholder="输入机器人密钥"></label>
+<small>密钥由 Orca 加密保存。请使用专用机器人。</small></section>
+<section>
+<div class="row"><h2>会话与权限</h2><button class="link" id="refresh" type="button">刷新列表</button></div>
+<p id="hint"></p><div id="routes"></div>
+<button class="link" type="button" id="add">＋ 添加会话</button>
+<p id="notice" role="alert"></p>
+<div class="row"><button type="submit" id="connect" disabled>保存并连接</button><button type="button" id="stop">断开</button></div>
+<p>保存会重新连接。启动任务和自由对话默认关闭。</p></section></form>
+<section><h2>近期活动</h2><ol id="events"></ol></section>
+<details><summary>清除本机配置</summary><p>断开长连接，删除绑定信息和密钥。不会撤销已提交的任务。</p><button id="erase" class="link">确认清除</button></details>
+<template id="route"><article>
+<div><select aria-label="会话类型" class="type"><option value="single">私聊</option><option value="group">群聊</option></select><button class="link remove" type="button">移除</button></div>
+<label><span class="who"></span><input required class="identity" placeholder="填写企微 ID"></label>
+<label class="members" hidden>允许发言的用户 ID<input class="users" placeholder="多个 ID 用逗号分隔"><small>回复对群内所有人可见。</small></label>
+<label>绑定 Agent<select class="session"></select></label>
+<p class="warn" hidden>允许发送自然语言指令。Agent 的工具权限独立于下方开关，请只绑定专用会话。</p>
+<section class="jobs" style="border:0;padding:4px 0"></section>
+<button type="button" class="link task">＋ 授权自动化任务</button>
+<label><input type="checkbox" class="run">允许用 /run 启动已选任务</label>
+</article></template>
+<script>
+(function(){
+'use strict';
+const $ = id=>document.getElementById(id);
+const request = (name,data)=>window.orca.plugin.request(name,data,{timeoutMs:35000});
+let choices = {jobs:[],sessions:[]};
+function paint({state,history}) {
+  $('state').textContent=state;
+  $('state').classList.toggle('online',state==='已连接');
+  $('events').replaceChildren(...history.map(({time,label})=>{
+    const row=document.createElement('li'), stamp=document.createElement('time');
+    stamp.textContent=new Date(time).toLocaleTimeString();
+    row.append(label,stamp);
+    return row;
+  }));
+  if(!history.length) $('events').textContent='暂无记录';
+}
+function options(el,items,empty,id='') {
+  el.replaceChildren(new Option(empty,''),...items.map(x=>new Option((x.name||'会话')+' · '+x.id.slice(-7),x.id)));
+  if(id && !items.some(x=>x.id===id)) el.add(new Option('未找到 · '+id,id));
+  el.value=id;
+}
+function addRoute(data={}) {
+  const card=$('route').content.firstElementChild.cloneNode(true);
+  const field=cls=>card.querySelector('.'+cls);
+  field('type').value=data.type||'single';
+  field('identity').value=data.id||'';
+  field('users').value=data.type==='group'?data.users.join(', '):'';
+  field('run').checked=!!data.allowRun;
+  options(field('session'),choices.sessions,'关闭自由对话',data.session);
+  function change() {
+    const group=field('type').value==='group';
+    field('who').textContent=group?'群 ID':'允许访问的用户 ID';
+    field('members').hidden=!group;
+    field('users').required=group;
+    field('warn').hidden=!field('session').value;
+  }
+  field('type').onchange=field('session').onchange=change;
+  change();
+  field('remove').onclick=()=>card.remove();
+  function addTask(alias='',id='') {
+    const row=document.createElement('div');
+    row.className='row job';
+    const input=document.createElement('input'),sel=document.createElement('select'),del=document.createElement('button');
+    input.required=sel.required=true;
+    input.value=alias; input.placeholder='别名'; input.pattern='[A-Za-z0-9_\\-]+';
+    input.title='别名仅限英文、数字、下划线、短横线';
+    sel.setAttribute('aria-label','自动化任务');
+    options(sel,choices.jobs,'选择任务',id);
+    del.textContent='移除'; del.className='link'; del.type='button'; del.onclick=()=>row.remove();
+    row.append(input,sel,del); field('jobs').append(row);
+  }
+  for(const pair of Object.entries(data.jobs||{})) addTask(...pair);
+  field('task').onclick=()=>addTask();
+  card.read=()=>{
+    const id=field('identity').value.trim(),type=field('type').value,session=field('session').value;
+    const pairs=Array.from(card.querySelectorAll('.job'),row=>[row.querySelector('input').value,row.querySelector('select').value]);
+    const jobs=Object.fromEntries(pairs);
+    if(Object.keys(jobs).length!==pairs.length) throw Error('duplicate');
+    return {type,id,users:type==='single'?[id]:field('users').value.trim().split(/[,，\s]+/),
+      jobs,allowRun:field('run').checked,...(session?{session}:{})};
+  };
+  $('routes').append(card);
+}
+async function run(fn) {
+  $('notice').textContent='';
+  try {await fn();}
+  catch { $('notice').textContent='操作失败，请检查插件权限、CLI 和连接状态。'; }
+}
+async function refresh() {
+  const next=await request('choices');
+  if(next.error) throw Error();
+  choices=next;
+  $('hint').textContent=choices.warning?'列表读取失败，请检查 Orca CLI 后刷新。':'仅接收下列会话中已授权用户的消息。';
+  for(const el of document.querySelectorAll('.session')) options(el,choices.sessions,'关闭自由对话',el.value);
+  for(const el of document.querySelectorAll('.job select')) options(el,choices.jobs,'选择任务',el.value);
+}
+async function load() {
+  const info=await request('read');
+  if(info.error) throw Error();
+  paint(info);
+  $('bot').value=info.config?.botId||'';
+  $('secret').value='';
+  $('secret').placeholder=info.config?'留空沿用已保存的密钥':'输入机器人密钥';
+  $('routes').replaceChildren();
+  for(const r of info.config?.routes||[{}]) addRoute(r);
+  $('connect').disabled=false;
+}
+$('add').onclick=()=>addRoute();
+$('refresh').onclick=()=>run(refresh);
+$('stop').onclick=()=>run(async()=>{if((await request('disconnect')).error) throw Error();});
+$('erase').onclick=()=>run(async()=>{
+  if((await request('clear')).error) throw Error();
+  await load();
+});
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  run(async()=>{
+    let routes;
+    try { routes=Array.from($('routes').children,c=>c.read()); }
+    catch { $('notice').textContent='任务别名不能重复。'; return; }
+    if(!routes.length) { $('notice').textContent='请至少添加一个会话。'; return; }
+    $('connect').disabled=true;
+    try {
+      const result=await request('connect',{botId:$('bot').value.trim(),secret:$('secret').value.trim(),routes});
+      if(result.error) $('notice').textContent=result.error;
+      else { $('secret').value=''; $('secret').placeholder='留空沿用已保存的密钥'; }
+    } finally { $('connect').disabled=false; }
+  });
+};
+run(async()=>{
+  window.orca.plugin.on('status',paint);
+  await load();
+  await refresh();
+});
+})();
+</script></body></html>

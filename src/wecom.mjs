@@ -1,5 +1,4 @@
-import AiBot from '@wecom/aibot-node-sdk';
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 export function request(body, botId) {
   if (!['single','group'].includes(body?.chattype) || body.aibotid !== botId ||
       !body.from?.userid || typeof body.text?.content !== 'string') return;
@@ -46,7 +45,7 @@ export async function handle(client, frame, botId, run) {
 }
 
 async function respond(client, frame, msg, run) {
-  const stream = AiBot.generateReqId('stream');
+  const stream = 'stream_'+randomUUID().replaceAll('-','');
   const origin = frame.body.chattype === 'group' ? frame.body.chatid : frame.body.from.userid;
   const began = Date.now();
   let updates = 0, settled = false, detached = false;

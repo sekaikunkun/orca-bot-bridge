@@ -1,0 +1,42 @@
+{
+  "manifestVersion": 2,
+  "id": "wecom-agent-bridge",
+  "name": "Orca Bot Bridge",
+  "version": "0.2.0",
+  "description": "企业微信私聊与群聊桥接。绑定专用 Agent，查询或按授权运行自动化任务。Community WeCom bridge for Orca.",
+  "author": {
+    "name": "sekaikunkun"
+  },
+  "repository": "https://github.com/sekaikunkun/orca-bot-bridge",
+  "license": "Apache-2.0",
+  "engines": {
+    "orca": ">=1.4.306"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "plugin/worker.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "bridge",
+        "title": "Bot Bridge",
+        "icon": "bot",
+        "ui": "html",
+        "entry": "plugin/index.html"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "secrets:own"
+    }
+  ],
+  "icon": "plugin/icon.png",
+  "cover": {
+    "path": "plugin/cover.png",
+    "alt": "Orca Bot Bridge 侧边栏配置示例（模拟数据）"
+  }
+}

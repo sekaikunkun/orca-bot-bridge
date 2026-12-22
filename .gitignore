@@ -8,3 +8,5 @@ config*.json
 *.zip
 *.tgz
 .DS_Store
+
+.orca/
